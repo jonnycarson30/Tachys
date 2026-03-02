@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+{% block title %}Today{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header__inner">
+    <div>
+      <p class="page-header__sub">{{ today_name }}</p>
+      <h1 class="page-header__title">Hey, {{ current_user.name.split()[0] }} 👋</h1>
+    </div>
+    {% if current_user.strava_token %}
+    <button class="btn btn--ghost btn--sm" id="syncStravaBtn" onclick="syncStrava()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+        <polyline points="23 4 23 10 17 10"/>
+        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+      </svg>
+      Sync
+    </button>
+    {% endif %}
+  </div>
+</div>
+
+<div class="page-content">
+
+  <!-- Today's session card -->
+  {% if plan %}
+    {% if today_session %}
+      <section class="section">
+        <h2 class="section__title">Today's Session</h2>
+        <div class="session-card session-card--hero"
+             style="--session-color: {{ today_session.color }};"
+             onclick="window.location='{{ url_for('session_detail', session_id=today_session.id) }}'">
+          <div class="session-card__header">
+            <div class="session-card__badge">{{ today_session.label }}</div>
+            {% if today_session.adapted %}
+            <span class="session-card__adapted">Adapted ✓</span>
+            {% endif %}
+          </div>
+          <div class="session-card__body">
+            {% if today_session.distance_km %}
+            <div class="session-card__metric">
+              <span class="session-card__metric-value">{{ today_session.distance_km | km_fmt }}</span>
+            </div>
+            {% endif %}
+            {% if today_session.target_pace_per_km %}
+            <div class="session-card__metric">
+              <span class="session-card__metric-label">Target pace</span>
+              <span class="session-card__metric-value">{{ today_session.target_pace_per_km | pace_fmt }}/km</span>
+            </div>
+            {% endif %}
+            {% if today_session.duration_mins %}
+            <div class="session-card__metric">
+              <span class="session-card__metric-label">Duration</span>
+              <span class="session-card__metric-value">{{ today_session.duration_mins }} min</span>
+            </div>
+            {% endif %}
+          </div>
+          {% if today_session.description %}
+          <p class="session-card__desc">{{ today_session.description[:120] }}{% if today_session.description|length > 120 %}…{% endif %}</p>
+          {% endif %}
+          <div class="session-card__footer">
+            <button
+              class="btn btn--complete {% if today_session.is_completed %}btn--completed{% endif %}"
+              onclick="event.stopPropagation(); toggleComplete({{ today_session.id }}, this)"
+              data-session-id="{{ today_session.id }}">
+              {% if today_session.is_completed %}✓ Done{% else %}Mark complete{% endif %}
+            </button>
+            <span class="session-card__arrow">→</span>
+          </div>
+        </div>
+      </section>
+    {% elif plan %}
+      <section class="section">
+        <div class="empty-state card">
+          <div class="empty-state__icon">🎉</div>
+          <p class="empty-state__text">Rest day today — enjoy the recovery!</p>
+        </div>
+      </section>
+    {% endif %}
+
+    <!-- Weekly strip -->
+    <section class="section">
+      <h2 class="section__title">This Week</h2>
+      <div class="week-strip">
+        {% set days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] %}
+        {% for i in range(7) %}
+          {% set day_session = week_sessions | selectattr('day_of_week', 'equalto', i) | first | default(none) %}
+          <div class="week-strip__day {% if i == today_dow %}week-strip__day--today{% endif %}">
+            <span class="week-strip__label">{{ days[i] }}</span>
+            {% if day_session %}
+              <div class="week-strip__dot {% if day_session.is_completed %}week-strip__dot--done{% endif %}"
+                   style="background: {{ day_session.color }}"
+                   title="{{ day_session.label }}"></div>
+            {% else %}
+              <div class="week-strip__dot week-strip__dot--empty"></div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Upcoming sessions -->
+    {% if upcoming %}
+    <section class="section">
+      <h2 class="section__title">Coming Up</h2>
+      <div class="session-list">
+        {% for s in upcoming %}
+        <a href="{{ url_for('session_detail', session_id=s.id) }}" class="session-row card"
+           style="--session-color: {{ s.color }};">
+          <div class="session-row__indicator"></div>
+          <div class="session-row__info">
+            <span class="session-row__type">{{ s.label }}</span>
+            <span class="session-row__day">{{ s.day_name }}</span>
+          </div>
+          <div class="session-row__meta">
+            {% if s.distance_km %}<span>{{ s.distance_km | km_fmt }}</span>{% endif %}
+            {% if s.target_pace_per_km %}<span class="text-muted">{{ s.target_pace_per_km | pace_fmt }}/km</span>{% endif %}
+          </div>
+          <span class="session-row__arrow">›</span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+  {% else %}
+    <!-- No plan state -->
+    <section class="section">
+      <div class="empty-state card empty-state--cta">
+        <div class="empty-state__icon">🏃</div>
+        <h2 class="empty-state__title">No training plan yet</h2>
+        <p class="empty-state__text">Create a personalised plan tailored to your goal race and fitness level.</p>
+        <a href="{{ url_for('plan_create') }}" class="btn btn--primary">Create my plan</a>
+      </div>
+    </section>
+  {% endif %}
+
+  <!-- Recent Strava activities -->
+  {% if recent_activities %}
+  <section class="section">
+    <div class="section__header">
+      <h2 class="section__title">Recent Runs</h2>
+      {% if current_user.strava_token %}
+      <span class="badge badge--strava">via Strava</span>
+      {% endif %}
+    </div>
+    <div class="activity-list">
+      {% for act in recent_activities %}
+      <div class="activity-row card">
+        <div class="activity-row__icon">🏃</div>
+        <div class="activity-row__info">
+          <span class="activity-row__name">{{ act.name or 'Run' }}</span>
+          <span class="activity-row__date text-muted">
+            {% if act.start_date %}{{ act.start_date.strftime('%d %b') }}{% endif %}
+          </span>
+        </div>
+        <div class="activity-row__stats">
+          <span class="activity-row__dist">{{ act.distance_km | round(1) }} km</span>
+          {% if act.pace_secs_per_km %}
+          <span class="text-muted">{{ act.pace_secs_per_km | pace_fmt }}/km</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% elif not current_user.strava_token %}
+  <section class="section">
+    <div class="cta-banner card">
+      <div>
+        <p class="cta-banner__title">Connect Strava</p>
+        <p class="cta-banner__desc text-muted">Auto-sync your runs and get smarter coaching.</p>
+      </div>
+      <a href="{{ url_for('strava_connect') }}" class="btn btn--strava btn--sm">Connect</a>
+    </div>
+  </section>
+  {% endif %}
+
+</div><!-- /page-content -->
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function toggleComplete(sessionId, btn) {
+  btn.disabled = true;
+  try {
+    const res = await fetch(`/api/session/${sessionId}/complete`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content,
+      },
+    });
+    const data = await res.json();
+    if (data.completed) {
+      btn.textContent = '✓ Done';
+      btn.classList.add('btn--completed');
+    } else {
+      btn.textContent = 'Mark complete';
+      btn.classList.remove('btn--completed');
+    }
+  } catch (e) {
+    showToast('Could not update session. Please try again.', 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function syncStrava() {
+  const btn = document.getElementById('syncStravaBtn');
+  btn.disabled = true;
+  btn.textContent = 'Syncing…';
+  try {
+    const res = await fetch('/api/strava/sync', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content },
+    });
+    const data = await res.json();
+    showToast(data.synced ? `Synced ${data.synced} new activities.` : 'Already up to date.', 'success');
+    if (data.synced) setTimeout(() => location.reload(), 1200);
+  } catch (e) {
+    showToast('Sync failed. Please try again.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg> Sync`;
+  }
+}
+</script>
+{% endblock %}

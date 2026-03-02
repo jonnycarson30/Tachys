@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% block title %}Coach{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header__inner">
+    <h1 class="page-header__title">Your Coach</h1>
+    <span class="msg-counter {% if messages_remaining < 5 %}msg-counter--low{% endif %}">
+      {{ messages_remaining }}/{{ daily_limit }} left
+    </span>
+  </div>
+</div>
+
+<div class="coach-layout">
+
+  <!-- Context banner -->
+  <div class="coach-context">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+      <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+      <line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    {% if plan %}
+    Your coach knows your {{ plan.race_distance | upper }} plan, week {{ plan.current_week_number }} of {{ plan.total_weeks }}, and your recent runs.
+    {% else %}
+    Your coach is ready to help. Create a training plan for personalised advice.
+    {% endif %}
+  </div>
+
+  <!-- Chat messages -->
+  <div class="chat-messages" id="chatMessages">
+    {% if not messages %}
+    <div class="chat-empty">
+      <div class="chat-empty__icon">🏃</div>
+      <p class="chat-empty__text">Ask your coach anything — injury advice, pacing questions, race strategy, or how you're feeling today.</p>
+      <div class="chat-suggestions">
+        <button class="suggestion-chip" onclick="fillMessage(this)">How should I warm up before a tempo run?</button>
+        <button class="suggestion-chip" onclick="fillMessage(this)">I'm feeling tired — should I still train today?</button>
+        <button class="suggestion-chip" onclick="fillMessage(this)">What should I eat before my long run?</button>
+        <button class="suggestion-chip" onclick="fillMessage(this)">How do I know if I'm running too fast?</button>
+      </div>
+    </div>
+    {% endif %}
+
+    {% for msg in messages %}
+    <div class="chat-bubble chat-bubble--{{ msg.role }}">
+      <div class="chat-bubble__content">{{ msg.content | replace('\n', '<br>') | safe }}</div>
+      <div class="chat-bubble__time">
+        {% if msg.role == 'user' %}You{% else %}Coach{% endif %}
+        · {{ msg.created_at.strftime('%H:%M') }}
+      </div>
+    </div>
+    {% endfor %}
+
+    <!-- Typing indicator (hidden by default) -->
+    <div class="chat-bubble chat-bubble--assistant chat-typing" id="typingIndicator" style="display:none;">
+      <div class="typing-dots">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input area -->
+  <div class="chat-input-area">
+    {% if messages_remaining > 0 %}
+    <div class="chat-input-wrap">
+      <textarea
+        class="chat-input"
+        id="chatInput"
+        placeholder="Ask your coach…"
+        rows="1"
+        maxlength="1000"
+        onkeydown="handleEnter(event)"
+        oninput="autoResize(this)"
+      ></textarea>
+      <button class="chat-send-btn" id="sendBtn" onclick="sendMessage()" aria-label="Send">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="22" y1="2" x2="11" y2="13"/>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+      </button>
+    </div>
+    {% else %}
+    <div class="chat-limit-reached">
+      Daily limit reached. Messages reset at midnight.
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const chatMessages = document.getElementById('chatMessages');
+const chatInput = document.getElementById('chatInput');
+const sendBtn = document.getElementById('sendBtn');
+const typingIndicator = document.getElementById('typingIndicator');
+
+function scrollToBottom() {
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+scrollToBottom();
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function handleEnter(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function fillMessage(btn) {
+  chatInput.value = btn.textContent;
+  chatInput.focus();
+  autoResize(chatInput);
+}
+
+function appendBubble(role, content) {
+  const div = document.createElement('div');
+  div.className = `chat-bubble chat-bubble--${role}`;
+  const now = new Date();
+  const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  div.innerHTML = `
+    <div class="chat-bubble__content">${content.replace(/\n/g, '<br>')}</div>
+    <div class="chat-bubble__time">${role === 'user' ? 'You' : 'Coach'} · ${time}</div>
+  `;
+  chatMessages.insertBefore(div, typingIndicator);
+  scrollToBottom();
+}
+
+async function sendMessage() {
+  const text = chatInput.value.trim();
+  if (!text || sendBtn.disabled) return;
+
+  sendBtn.disabled = true;
+  chatInput.disabled = true;
+
+  // Show user bubble immediately
+  const empty = document.querySelector('.chat-empty');
+  if (empty) empty.remove();
+  appendBubble('user', escHtml(text));
+
+  chatInput.value = '';
+  chatInput.style.height = 'auto';
+
+  // Show typing indicator
+  typingIndicator.style.display = 'flex';
+  scrollToBottom();
+
+  try {
+    const res = await fetch('/api/coach/message', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content,
+      },
+      body: JSON.stringify({ message: text }),
+    });
+    const data = await res.json();
+
+    typingIndicator.style.display = 'none';
+
+    if (data.error) {
+      showToast(data.error, 'error');
+    } else {
+      appendBubble('assistant', escHtml(data.reply));
+      if (data.adapted) {
+        showToast('Your next session has been adapted based on coach advice.', 'info');
+      }
+      // Update counter
+      const counter = document.querySelector('.msg-counter');
+      if (counter && data.messages_remaining !== undefined) {
+        counter.textContent = `${data.messages_remaining}/30 left`;
+        if (data.messages_remaining < 5) counter.classList.add('msg-counter--low');
+        if (data.messages_remaining === 0) {
+          document.querySelector('.chat-input-wrap')?.remove();
+          const limitDiv = document.createElement('div');
+          limitDiv.className = 'chat-limit-reached';
+          limitDiv.textContent = 'Daily limit reached. Messages reset at midnight.';
+          document.querySelector('.chat-input-area').appendChild(limitDiv);
+        }
+      }
+    }
+  } catch (e) {
+    typingIndicator.style.display = 'none';
+    showToast('Failed to reach coach. Please try again.', 'error');
+  } finally {
+    sendBtn.disabled = false;
+    chatInput.disabled = false;
+    chatInput.focus();
+  }
+}
+
+function escHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Routes{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header__inner">
+    <h1 class="page-header__title">Routes</h1>
+  </div>
+</div>
+
+<div class="page-content page-content--map">
+
+  <!-- Controls panel -->
+  <div class="map-controls card">
+    <div class="map-controls__row">
+      <label class="form__label">Distance: <strong id="distanceLabel">5 km</strong></label>
+      <input type="range" class="form__slider" id="distanceSlider"
+             min="1" max="30" value="5" step="0.5"
+             oninput="document.getElementById('distanceLabel').textContent = this.value + ' km'">
+    </div>
+
+    <div class="map-controls__row map-controls__toggles">
+      <label class="toggle-option">
+        <input type="checkbox" id="loopToggle" checked>
+        <span class="toggle-option__label">Loop route</span>
+      </label>
+    </div>
+
+    <div class="map-controls__row">
+      <label class="form__label">Surface preference</label>
+      <div class="btn-group">
+        <button class="btn btn--option btn--option--active" data-surface="road" onclick="setSurface(this)">Road</button>
+        <button class="btn btn--option" data-surface="trail" onclick="setSurface(this)">Trail</button>
+        <button class="btn btn--option" data-surface="mixed" onclick="setSurface(this)">Mixed</button>
+      </div>
+    </div>
+
+    <div class="map-controls__row map-controls__toggles">
+      <label class="toggle-option">
+        <input type="checkbox" id="avoidBusyToggle">
+        <span class="toggle-option__label">Avoid busy roads</span>
+      </label>
+      <label class="toggle-option">
+        <input type="checkbox" id="parkrunToggle" checked onchange="toggleParkrunPins()">
+        <span class="toggle-option__label">Show parkruns</span>
+      </label>
+    </div>
+
+    <button class="btn btn--primary btn--full" onclick="generateRoute()" id="generateBtn">
+      Generate route
+    </button>
+  </div>
+
+  <!-- Map -->
+  <div class="map-container" id="mapContainer">
+    {% if google_maps_key %}
+    <div id="map" class="map"></div>
+    {% else %}
+    <div class="map-placeholder">
+      <div class="map-placeholder__icon">🗺️</div>
+      <p>Google Maps API key not configured.</p>
+      <p class="text-muted">Add GOOGLE_MAPS_API_KEY to your environment variables.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Route info -->
+  <div class="route-info card" id="routeInfo" style="display:none;">
+    <div class="route-info__stats">
+      <div class="route-info__stat">
+        <span class="route-info__val" id="routeDistance">—</span>
+        <span class="text-muted">distance</span>
+      </div>
+      <div class="route-info__stat">
+        <span class="route-info__val" id="routeDuration">—</span>
+        <span class="text-muted">estimated</span>
+      </div>
+      <div class="route-info__stat">
+        <span class="route-info__val" id="routeElevation">—</span>
+        <span class="text-muted">elevation</span>
+      </div>
+    </div>
+    <a href="#" class="btn btn--ghost btn--sm" id="openInMapsBtn" target="_blank">Open in Maps</a>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if google_maps_key %}
+<script src="{{ url_for('static', filename='js/maps.js') }}"></script>
+<script>
+  // Load Google Maps API
+  (function() {
+    const script = document.createElement('script');
+    script.src = `https://maps.googleapis.com/maps/api/js?key={{ google_maps_key }}&libraries=places,geometry&callback=initRoutesMap`;
+    script.async = true;
+    script.defer = true;
+    document.head.appendChild(script);
+  })();
+</script>
+{% endif %}
+{% endblock %}

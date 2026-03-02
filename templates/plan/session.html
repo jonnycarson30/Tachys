@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+{% block title %}{{ session.label }}{% endblock %}
+
+{% block content %}
+<div class="page-header" style="--accent: {{ session.color }};">
+  <div class="page-header__inner">
+    <a href="{{ url_for('plan_detail', plan_id=plan.id) }}" class="btn btn--ghost btn--sm">← Plan</a>
+    <h1 class="page-header__title">{{ session.day_name }}</h1>
+  </div>
+</div>
+
+<div class="page-content">
+
+  <!-- Session hero -->
+  <div class="session-hero card" style="--session-color: {{ session.color }};">
+    <div class="session-hero__badge">{{ session.label }}</div>
+    {% if session.adapted %}
+    <div class="alert alert--info mt-2">
+      <strong>Session adapted</strong> — originally a {{ session.original_session_type | replace('_', ' ') | title }}.
+      Your coach adjusted this to ensure proper recovery.
+    </div>
+    {% endif %}
+    <div class="session-hero__stats">
+      {% if session.distance_km %}
+      <div class="session-hero__stat">
+        <span class="session-hero__stat-val">{{ session.distance_km | km_fmt }}</span>
+        <span class="session-hero__stat-label">distance</span>
+      </div>
+      {% endif %}
+      {% if session.target_pace_per_km %}
+      <div class="session-hero__stat">
+        <span class="session-hero__stat-val">{{ session.target_pace_per_km | pace_fmt }}</span>
+        <span class="session-hero__stat-label">target /km</span>
+      </div>
+      {% endif %}
+      {% if session.duration_mins %}
+      <div class="session-hero__stat">
+        <span class="session-hero__stat-val">{{ session.duration_mins }}'</span>
+        <span class="session-hero__stat-label">duration</span>
+      </div>
+      {% endif %}
+      {% if session.target_pace_per_km and session.distance_km %}
+      {% set est_mins = (session.target_pace_per_km * session.distance_km / 60) | int %}
+      <div class="session-hero__stat">
+        <span class="session-hero__stat-val">~{{ est_mins }}'</span>
+        <span class="session-hero__stat-label">est. time</span>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Description -->
+  {% if session.description %}
+  <section class="section">
+    <h2 class="section__title">Session Notes</h2>
+    <div class="card">
+      <p class="session-description">{{ session.description }}</p>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Easy run pacing guide -->
+  {% if session.session_type == 'easy_run' and session.target_pace_per_km %}
+  <section class="section">
+    <h2 class="section__title">Pacing Guide</h2>
+    <div class="pacing-guide card">
+      <div class="pacing-guide__row">
+        <span>Easy pace (today)</span>
+        <strong style="color: #10b981;">{{ session.target_pace_per_km | pace_fmt }}/km</strong>
+      </div>
+      <div class="pacing-guide__row">
+        <span>Your race pace</span>
+        <strong>{{ plan.race_pace_secs | pace_fmt }}/km</strong>
+      </div>
+      <p class="text-muted mt-2" style="font-size:0.8rem;">
+        Run slower than this feels comfortable. If you can't hold a conversation, slow down.
+      </p>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Intervals breakdown -->
+  {% if session.session_type == 'intervals' and session.target_pace_per_km %}
+  <section class="section">
+    <h2 class="section__title">Interval Structure</h2>
+    <div class="card">
+      <div class="pacing-guide__row">
+        <span>Interval pace</span>
+        <strong style="color: #ef4444;">{{ session.target_pace_per_km | pace_fmt }}/km</strong>
+      </div>
+      <div class="pacing-guide__row">
+        <span>Recovery pace</span>
+        <strong style="color: #10b981;">Easy jog</strong>
+      </div>
+      <p class="text-muted mt-2" style="font-size:0.8rem;">
+        Each rep should feel hard but controlled. If you're slowing down dramatically by the last rep, start the next session slower.
+      </p>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Strength exercises -->
+  {% if session.session_type == 'strength' and exercises %}
+  <section class="section">
+    <h2 class="section__title">Today's Exercises</h2>
+    <p class="text-muted mb-3">3 sets of 10–15 reps unless noted otherwise.</p>
+    <div class="exercise-list">
+      {% for ex in exercises %}
+      <div class="exercise-card card">
+        <div class="exercise-card__header">
+          <div>
+            <h3 class="exercise-card__name">{{ ex.name }}</h3>
+            <div class="exercise-card__meta">
+              <span class="badge badge--{{ ex.difficulty }}">{{ ex.difficulty | capitalize }}</span>
+              <span class="text-muted">{{ ex.muscle_group }}</span>
+            </div>
+          </div>
+          {% if ex.youtube_id %}
+          <a href="https://www.youtube.com/watch?v={{ ex.youtube_id }}"
+             target="_blank" rel="noopener"
+             class="btn btn--ghost btn--sm"
+             onclick="event.stopPropagation()">
+            ▶ Watch
+          </a>
+          {% endif %}
+        </div>
+        <p class="exercise-card__desc">{{ ex.description }}</p>
+        {% if ex.youtube_id %}
+        <div class="exercise-card__video">
+          <iframe
+            src="https://www.youtube.com/embed/{{ ex.youtube_id }}"
+            title="{{ ex.name }} demonstration"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+            loading="lazy">
+          </iframe>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Complete button -->
+  <div class="section">
+    <button
+      class="btn btn--primary btn--full btn--complete {% if session.is_completed %}btn--completed{% endif %}"
+      id="completeBtn"
+      onclick="toggleComplete({{ session.id }})">
+      {% if session.is_completed %}✓ Completed!{% else %}Mark as complete{% endif %}
+    </button>
+    {% if session.is_completed and session.completed_at %}
+    <p class="text-muted text-center mt-2" style="font-size:0.8rem;">
+      Completed {{ session.completed_at.strftime('%d %b at %H:%M') }}
+    </p>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function toggleComplete(sessionId) {
+  const btn = document.getElementById('completeBtn');
+  btn.disabled = true;
+  try {
+    const res = await fetch(`/api/session/${sessionId}/complete`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content,
+      },
+    });
+    const data = await res.json();
+    if (data.completed) {
+      btn.textContent = '✓ Completed!';
+      btn.classList.add('btn--completed');
+    } else {
+      btn.textContent = 'Mark as complete';
+      btn.classList.remove('btn--completed');
+    }
+  } catch (e) {
+    showToast('Could not update. Please try again.', 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}Training Plan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header__inner">
+    <a href="{{ url_for('dashboard') }}" class="btn btn--ghost btn--sm">← Today</a>
+    <h1 class="page-header__title">My Plan</h1>
+    <a href="{{ url_for('plan_create') }}" class="btn btn--ghost btn--sm">New</a>
+  </div>
+</div>
+
+<div class="page-content">
+
+  <!-- Plan summary banner -->
+  <div class="plan-banner card">
+    <div class="plan-banner__race">
+      <span class="plan-banner__label">{{ race_label }}</span>
+      <span class="plan-banner__date">{{ plan.race_date.strftime('%d %b %Y') }}</span>
+    </div>
+    <div class="plan-banner__stats">
+      <div class="plan-banner__stat">
+        <span class="plan-banner__stat-val">{{ weeks_remaining }}</span>
+        <span class="plan-banner__stat-label">weeks left</span>
+      </div>
+      <div class="plan-banner__stat">
+        <span class="plan-banner__stat-val">{{ plan.target_time_seconds | duration_fmt }}</span>
+        <span class="plan-banner__stat-label">target</span>
+      </div>
+      <div class="plan-banner__stat">
+        <span class="plan-banner__stat-val">{{ plan.race_pace_secs | pace_fmt }}</span>
+        <span class="plan-banner__stat-label">race pace</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Week-by-week calendar -->
+  {% for week in plan.weeks %}
+  {% set is_current = week.week_number == current_week_num %}
+  <details class="week-block {% if is_current %}week-block--current{% endif %}"
+           {% if is_current %}open{% endif %}>
+    <summary class="week-block__summary">
+      <div class="week-block__header">
+        <div class="week-block__title">
+          {% if is_current %}<span class="badge badge--current">Current</span>{% endif %}
+          Week {{ week.week_number }}
+        </div>
+        <div class="week-block__meta">
+          <span class="text-muted">{{ week.total_distance_km | km_fmt }}</span>
+          <svg class="week-block__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </div>
+      </div>
+      {% if week.notes %}
+      <p class="week-block__notes text-muted">{{ week.notes }}</p>
+      {% endif %}
+    </summary>
+
+    <div class="week-block__sessions">
+      {% for s in week.sessions %}
+      <a href="{{ url_for('session_detail', session_id=s.id) }}"
+         class="session-row card {% if s.is_completed %}session-row--done{% endif %}"
+         style="--session-color: {{ s.color }};">
+        <div class="session-row__indicator"></div>
+        <div class="session-row__info">
+          <span class="session-row__day">{{ s.day_name }}</span>
+          <span class="session-row__type">
+            {{ s.label }}
+            {% if s.adapted %}<span class="badge badge--adapted">Adapted</span>{% endif %}
+          </span>
+        </div>
+        <div class="session-row__meta">
+          {% if s.distance_km and s.session_type != 'rest' %}
+          <span>{{ s.distance_km | km_fmt }}</span>
+          {% endif %}
+          {% if s.target_pace_per_km %}
+          <span class="text-muted">{{ s.target_pace_per_km | pace_fmt }}/km</span>
+          {% endif %}
+          {% if s.duration_mins and s.session_type == 'strength' %}
+          <span class="text-muted">{{ s.duration_mins }} min</span>
+          {% endif %}
+          {% if s.is_completed %}
+          <span class="badge badge--done">✓</span>
+          {% endif %}
+        </div>
+        <span class="session-row__arrow">›</span>
+      </a>
+      {% endfor %}
+    </div>
+  </details>
+  {% endfor %}
+
+</div>
+{% endblock %}

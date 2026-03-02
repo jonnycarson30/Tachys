@@ -1,0 +1,242 @@
+{% extends 'base.html' %}
+{% block title %}Near Me{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header__inner">
+    <h1 class="page-header__title">Near Me</h1>
+  </div>
+</div>
+
+<div class="page-content page-content--map">
+
+  <!-- Search controls -->
+  <div class="map-controls card">
+    <div class="map-controls__row">
+      <input
+        class="form__input"
+        type="text"
+        id="postcodeInput"
+        placeholder="Enter postcode or town…"
+        maxlength="50"
+      >
+      <button class="btn btn--primary" onclick="searchNearby()">Search</button>
+    </div>
+
+    <div class="btn-group mt-3">
+      <button class="btn btn--option btn--option--active" data-mode="clubs" onclick="setMode(this)">
+        🏃 Running Clubs
+      </button>
+      <button class="btn btn--option" data-mode="events" onclick="setMode(this)">
+        🏁 Events
+      </button>
+    </div>
+
+    <div id="eventsLinks" style="display:none;" class="mt-3">
+      <p class="text-muted mb-2">Find races and events near you:</p>
+      <div class="external-links">
+        <a href="https://www.parkrun.org.uk/events/events/" target="_blank" rel="noopener" class="external-link-btn card">
+          <span class="external-link-btn__icon">🟡</span>
+          <div>
+            <strong>parkrun</strong>
+            <span class="text-muted">Free 5K every Saturday</span>
+          </div>
+          <span>→</span>
+        </a>
+        <a href="https://www.runbritain.com/races/search" target="_blank" rel="noopener" class="external-link-btn card">
+          <span class="external-link-btn__icon">🏴󠁧󠁢󠁥󠁮󠁧󠁿</span>
+          <div>
+            <strong>RunBritain</strong>
+            <span class="text-muted">UK race calendar</span>
+          </div>
+          <span>→</span>
+        </a>
+        <a href="https://www.strava.com/local" target="_blank" rel="noopener" class="external-link-btn card">
+          <span class="external-link-btn__icon">🟠</span>
+          <div>
+            <strong>Strava Events</strong>
+            <span class="text-muted">Local group runs & races</span>
+          </div>
+          <span>→</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Map -->
+  <div class="map-container">
+    {% if google_maps_key %}
+    <div id="map" class="map"></div>
+    {% else %}
+    <div class="map-placeholder">
+      <div class="map-placeholder__icon">🗺️</div>
+      <p>Google Maps API key not configured.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Results list -->
+  <div id="resultsList" class="results-list"></div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Mode toggle works regardless of whether Google Maps is configured
+let currentMode = 'clubs';
+
+function setMode(btn) {
+  document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('btn--option--active'));
+  btn.classList.add('btn--option--active');
+  currentMode = btn.dataset.mode;
+
+  const eventsLinks = document.getElementById('eventsLinks');
+  const mapContainer = document.getElementById('map')?.parentElement;
+
+  if (currentMode === 'events') {
+    eventsLinks.style.display = 'block';
+    if (mapContainer) mapContainer.style.display = 'none';
+    document.getElementById('resultsList').innerHTML = '';
+  } else {
+    eventsLinks.style.display = 'none';
+    if (mapContainer) mapContainer.style.display = 'block';
+  }
+}
+</script>
+
+{% if google_maps_key %}
+<script>
+let nearbyMap, service, markers = [];
+
+function initNearbyMap() {
+  nearbyMap = new google.maps.Map(document.getElementById('map'), {
+    zoom: 13,
+    center: { lat: 51.5074, lng: -0.1278 }, // Default: London
+    styles: DARK_MAP_STYLE,
+    disableDefaultUI: false,
+    zoomControl: true,
+    mapTypeControl: false,
+    streetViewControl: false,
+    fullscreenControl: false,
+  });
+  service = new google.maps.places.PlacesService(nearbyMap);
+
+  // Try geolocation
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      nearbyMap.setCenter({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+    });
+  }
+}
+
+function clearMarkers() {
+  markers.forEach(m => m.setMap(null));
+  markers = [];
+}
+
+async function searchNearby() {
+  if (currentMode === 'events') return;
+
+  const postcode = document.getElementById('postcodeInput').value.trim();
+  if (!postcode) {
+    showToast('Please enter a postcode or location', 'error');
+    return;
+  }
+
+  // Geocode the postcode
+  const geocoder = new google.maps.Geocoder();
+  geocoder.geocode({ address: postcode + ', UK' }, (results, status) => {
+    if (status !== 'OK' || !results[0]) {
+      showToast('Location not found. Try a different postcode.', 'error');
+      return;
+    }
+    const location = results[0].geometry.location;
+    nearbyMap.setCenter(location);
+    nearbyMap.setZoom(13);
+    searchClubs(location);
+  });
+}
+
+function searchClubs(location) {
+  clearMarkers();
+  document.getElementById('resultsList').innerHTML = '<p class="text-muted text-center mt-4">Searching…</p>';
+
+  const request = {
+    location,
+    radius: 5000,
+    query: 'running club',
+    type: 'establishment',
+  };
+
+  service.textSearch(request, (results, status) => {
+    if (status !== google.maps.places.PlacesServiceStatus.OK || !results) {
+      document.getElementById('resultsList').innerHTML = '<p class="text-muted text-center mt-4">No clubs found nearby.</p>';
+      return;
+    }
+
+    const listEl = document.getElementById('resultsList');
+    listEl.innerHTML = '';
+
+    results.slice(0, 8).forEach(place => {
+      // Marker
+      const marker = new google.maps.Marker({
+        map: nearbyMap,
+        position: place.geometry.location,
+        title: place.name,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: 8,
+          fillColor: '#00d4ff',
+          fillOpacity: 1,
+          strokeColor: '#0a0e1a',
+          strokeWeight: 2,
+        },
+      });
+      markers.push(marker);
+
+      // List item
+      const item = document.createElement('div');
+      item.className = 'result-item card';
+      item.innerHTML = `
+        <div class="result-item__info">
+          <strong>${place.name}</strong>
+          <span class="text-muted">${place.vicinity || ''}</span>
+          ${place.rating ? `<span class="text-muted">⭐ ${place.rating}</span>` : ''}
+        </div>
+        <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name + ' ' + (place.vicinity||''))}"
+           target="_blank" rel="noopener" class="btn btn--ghost btn--sm">Maps</a>
+      `;
+      listEl.appendChild(item);
+    });
+  });
+}
+</script>
+
+<script>
+// Dark map style — matches PACR theme
+const DARK_MAP_STYLE = [
+  { elementType: 'geometry', stylers: [{ color: '#1a1f35' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#1a1f35' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#8b95b5' }] },
+  { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#2d3552' }] },
+  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#2d3552' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#212a45' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#3d4f7c' }] },
+  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0d1426' }] },
+];
+</script>
+
+<script>
+  (function() {
+    const script = document.createElement('script');
+    script.src = `https://maps.googleapis.com/maps/api/js?key={{ google_maps_key }}&libraries=places&callback=initNearbyMap`;
+    script.async = true;
+    script.defer = true;
+    document.head.appendChild(script);
+  })();
+</script>
+{% endif %}
+{% endblock %}

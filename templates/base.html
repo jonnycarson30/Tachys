@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#00d4ff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PACR">
+  <meta name="description" content="PACR — AI-powered running coach and training plans">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+
+  <title>{% block title %}PACR{% endblock %} — Running Coach</title>
+
+  <!-- PWA manifest -->
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}">
+
+  <!-- Icons -->
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/icon-192.png') }}">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+  <!-- Flash messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-container" id="flashContainer">
+        {% for category, message in messages %}
+          <div class="flash flash--{{ category }}">
+            <span>{{ message }}</span>
+            <button class="flash__close" onclick="this.parentElement.remove()">✕</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Main content -->
+  <main class="main-content {% if current_user.is_authenticated %}main-content--with-nav{% endif %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Bottom navigation (authenticated only) -->
+  {% if current_user.is_authenticated %}
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <a href="{{ url_for('dashboard') }}"
+       class="bottom-nav__item {% if request.endpoint == 'dashboard' %}bottom-nav__item--active{% endif %}"
+       aria-label="Today">
+      <svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+        <polyline points="9,22 9,12 15,12 15,22"/>
+      </svg>
+      <span>Today</span>
+    </a>
+    <a href="{{ url_for('plan_redirect') }}"
+       class="bottom-nav__item {% if request.endpoint in ['plan_redirect','plan_detail','plan_create','session_detail'] %}bottom-nav__item--active{% endif %}"
+       aria-label="Plan">
+      <svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+        <line x1="16" y1="2" x2="16" y2="6"/>
+        <line x1="8" y1="2" x2="8" y2="6"/>
+        <line x1="3" y1="10" x2="21" y2="10"/>
+      </svg>
+      <span>Plan</span>
+    </a>
+    <a href="{{ url_for('coach') }}"
+       class="bottom-nav__item {% if request.endpoint == 'coach' %}bottom-nav__item--active{% endif %}"
+       aria-label="Coach">
+      <svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+      </svg>
+      <span>Coach</span>
+    </a>
+    <a href="{{ url_for('routes') }}"
+       class="bottom-nav__item {% if request.endpoint == 'routes' %}bottom-nav__item--active{% endif %}"
+       aria-label="Routes">
+      <svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 12h4l3-9 4 18 3-9h4"/>
+      </svg>
+      <span>Routes</span>
+    </a>
+    <a href="{{ url_for('nearby') }}"
+       class="bottom-nav__item {% if request.endpoint == 'nearby' %}bottom-nav__item--active{% endif %}"
+       aria-label="Near Me">
+      <svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/>
+        <circle cx="12" cy="12" r="3"/>
+        <line x1="12" y1="2" x2="12" y2="6"/>
+        <line x1="12" y1="18" x2="12" y2="22"/>
+        <line x1="2" y1="12" x2="6" y2="12"/>
+        <line x1="18" y1="12" x2="22" y2="12"/>
+      </svg>
+      <span>Near Me</span>
+    </a>
+    <a href="{{ url_for('profile') }}"
+       class="bottom-nav__item {% if request.endpoint == 'profile' %}bottom-nav__item--active{% endif %}"
+       aria-label="Profile">
+      <svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
+        <circle cx="12" cy="7" r="4"/>
+      </svg>
+      <span>Profile</span>
+    </a>
+  </nav>
+  {% endif %}
+
+  <!-- Scripts -->
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/pwa.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% block title %}Create Training Plan{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header__inner">
+    <a href="{{ url_for('dashboard') }}" class="btn btn--ghost btn--sm">← Back</a>
+    <h1 class="page-header__title">New Plan</h1>
+  </div>
+</div>
+
+<div class="page-content">
+  <div class="card form-card">
+    <p class="text-muted mb-4">Tell us about your goal and we'll build a personalised training plan.</p>
+
+    {% if error %}
+    <div class="alert alert--error">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('plan_create') }}" class="form" id="planForm" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <!-- Race distance -->
+      <div class="form__group">
+        <label class="form__label" for="race_distance">Goal race distance</label>
+        <div class="distance-grid">
+          {% for key, label in race_distances.items() %}
+          <label class="distance-option">
+            <input type="radio" name="race_distance" value="{{ key }}" required
+              {% if loop.first %}checked{% endif %}
+              onchange="updatePlanPreview()">
+            <span class="distance-option__label">{{ label }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Target time -->
+      <div class="form__group">
+        <label class="form__label" for="target_time">Target finish time</label>
+        <input
+          class="form__input form__input--time"
+          type="text"
+          id="target_time"
+          name="target_time"
+          placeholder="0:30:00"
+          pattern="[\d]+:[\d]{2}:[\d]{2}"
+          oninput="updatePlanPreview()"
+          required
+        >
+        <span class="form__hint">Format: H:MM:SS or MM:SS</span>
+      </div>
+
+      <!-- Race date -->
+      <div class="form__group">
+        <label class="form__label" for="race_date">Race date</label>
+        <input
+          class="form__input"
+          type="date"
+          id="race_date"
+          name="race_date"
+          min="{{ min_race_date }}"
+          oninput="updatePlanPreview()"
+          required
+        >
+      </div>
+
+      <!-- Gym preference -->
+      <div class="form__group">
+        <label class="form__label" for="gym_preference">
+          Gym / strength training preference
+          <span class="form__hint-inline" id="gymLabel">5 — 2 sessions/week</span>
+        </label>
+        <div class="slider-wrap">
+          <span class="slider-end">1</span>
+          <input
+            class="form__slider"
+            type="range"
+            id="gym_preference"
+            name="gym_level"
+            min="1" max="10" value="5"
+            oninput="updateGymLabel(this.value)"
+          >
+          <span class="slider-end">10</span>
+        </div>
+        <div class="slider-labels">
+          <span>Rarely gym</span>
+          <span>Daily gym</span>
+        </div>
+      </div>
+
+      <!-- Preview -->
+      <div class="plan-preview card" id="planPreview" style="display:none;">
+        <div class="plan-preview__row">
+          <span class="text-muted">Plan length</span>
+          <strong id="previewWeeks">—</strong>
+        </div>
+        <div class="plan-preview__row">
+          <span class="text-muted">Target pace</span>
+          <strong id="previewPace">—</strong>
+        </div>
+        <div class="plan-preview__row">
+          <span class="text-muted">Strength sessions</span>
+          <strong id="previewGym">—</strong>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn--primary btn--full mt-4">Build my plan →</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const maxWeeks = { '5k': 6, '10k': 8, 'half': 11, 'marathon': 15, 'ultra': 16 };
+const distanceKm = { '5k': 5, '10k': 10, 'half': 21.1, 'marathon': 42.2, 'ultra': 50 };
+
+function updateGymLabel(val) {
+  val = parseInt(val);
+  const sessionsMap = val <= 3 ? '1 session/week' : val <= 6 ? '2 sessions/week' : '3 sessions/week';
+  document.getElementById('gymLabel').textContent = `${val} — ${sessionsMap}`;
+  document.getElementById('previewGym').textContent = sessionsMap;
+}
+
+function parseTime(str) {
+  const parts = str.trim().split(':').map(Number);
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  return null;
+}
+
+function fmtPace(secsPerKm) {
+  if (!secsPerKm || secsPerKm <= 0) return '—';
+  const m = Math.floor(secsPerKm / 60);
+  const s = Math.round(secsPerKm % 60);
+  return `${m}:${s.toString().padStart(2,'0')}/km`;
+}
+
+function updatePlanPreview() {
+  const distance = document.querySelector('input[name="race_distance"]:checked')?.value;
+  const timeStr = document.getElementById('target_time').value;
+  const raceDateStr = document.getElementById('race_date').value;
+  const preview = document.getElementById('planPreview');
+
+  if (!distance || !timeStr || !raceDateStr) { preview.style.display = 'none'; return; }
+
+  const totalSecs = parseTime(timeStr);
+  const raceDate = new Date(raceDateStr);
+  const today = new Date();
+  const weeksAvail = Math.floor((raceDate - today) / (7 * 24 * 3600 * 1000));
+
+  if (!totalSecs || weeksAvail <= 0) { preview.style.display = 'none'; return; }
+
+  const planWeeks = Math.min(weeksAvail, maxWeeks[distance] || 6);
+  const racePace = totalSecs / distanceKm[distance];
+  const gymVal = parseInt(document.getElementById('gym_preference').value);
+  const gymSessions = gymVal <= 3 ? '1/week' : gymVal <= 6 ? '2/week' : '3/week';
+
+  document.getElementById('previewWeeks').textContent = `${planWeeks} weeks`;
+  document.getElementById('previewPace').textContent = `${fmtPace(racePace)} race pace`;
+  document.getElementById('previewGym').textContent = gymSessions;
+  preview.style.display = 'block';
+}
+
+// Set sensible defaults based on race distance
+document.querySelectorAll('input[name="race_distance"]').forEach(r => {
+  r.addEventListener('change', function() {
+    const defaults = {
+      '5k': '0:30:00', '10k': '1:00:00', 'half': '2:00:00',
+      'marathon': '4:00:00', 'ultra': '6:00:00'
+    };
+    document.getElementById('target_time').value = defaults[this.value] || '';
+    updatePlanPreview();
+  });
+});
+
+updateGymLabel(5);
+</script>
+{% endblock %}
