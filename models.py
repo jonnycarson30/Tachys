@@ -31,11 +31,25 @@ class User(UserMixin, db.Model):
     daily_limits = db.relationship('CoachDailyLimit', backref='user', lazy=True,
                                    cascade='all, delete-orphan')
 
+    # Garmin integration fields
+    garmin_token = db.Column(db.String(512), nullable=True)
+    garmin_refresh_token = db.Column(db.String(512), nullable=True)
+    garmin_token_expires = db.Column(db.BigInteger, nullable=True)
+    garmin_athlete_id = db.Column(db.String(100), nullable=True)
+
     @property
     def active_plan(self):
+        """Returns the most recently created active plan (for backward compat)."""
         return TrainingPlan.query.filter_by(
             user_id=self.id, is_active=True
         ).order_by(TrainingPlan.created_at.desc()).first()
+
+    @property
+    def active_plans(self):
+        """Returns all active plans ordered by most recent first."""
+        return TrainingPlan.query.filter_by(
+            user_id=self.id, is_active=True
+        ).order_by(TrainingPlan.created_at.desc()).all()
 
 
 class TrainingPlan(db.Model):
@@ -182,6 +196,7 @@ class StravaActivity(db.Model):
     average_heartrate = db.Column(db.Float, nullable=True)
     start_date = db.Column(db.DateTime, nullable=True)
     activity_type = db.Column(db.String(50), nullable=True)
+    source = db.Column(db.String(20), default='strava')  # strava / garmin / apple
     synced_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     @property

@@ -22,6 +22,23 @@
 
 <div class="page-content">
 
+  <!-- Plan selector (shown when user has multiple active plans) -->
+  {% if all_plans | length > 1 %}
+  <section class="section section--compact">
+    <div class="plan-selector card">
+      <label class="plan-selector__label">Training plan:</label>
+      <select class="plan-selector__select form__input"
+              onchange="window.location='/?plan_id=' + this.value">
+        {% for p in all_plans %}
+        <option value="{{ p.id }}" {% if plan and p.id == plan.id %}selected{% endif %}>
+          {{ race_distance_labels.get(p.race_distance, p.race_distance) }} — {{ p.race_date.strftime('%d %b %Y') }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+  </section>
+  {% endif %}
+
   <!-- Today's session card -->
   {% if plan %}
     {% if today_session %}
@@ -135,19 +152,26 @@
     </section>
   {% endif %}
 
-  <!-- Recent Strava activities -->
+  <!-- Recent Strava / Garmin activities -->
   {% if recent_activities %}
   <section class="section">
     <div class="section__header">
       <h2 class="section__title">Recent Runs</h2>
-      {% if current_user.strava_token %}
-      <span class="badge badge--strava">via Strava</span>
-      {% endif %}
+      <div class="badge-row">
+        {% if current_user.strava_token %}
+        <span class="badge badge--strava">Strava</span>
+        {% endif %}
+        {% if current_user.garmin_token %}
+        <span class="badge badge--garmin">Garmin</span>
+        {% endif %}
+      </div>
     </div>
     <div class="activity-list">
       {% for act in recent_activities %}
       <div class="activity-row card">
-        <div class="activity-row__icon">🏃</div>
+        <div class="activity-row__icon">
+          {% if act.source == 'garmin' %}⌚{% else %}🏃{% endif %}
+        </div>
         <div class="activity-row__info">
           <span class="activity-row__name">{{ act.name or 'Run' }}</span>
           <span class="activity-row__date text-muted">
@@ -159,19 +183,22 @@
           {% if act.pace_secs_per_km %}
           <span class="text-muted">{{ act.pace_secs_per_km | pace_fmt }}/km</span>
           {% endif %}
+          {% if act.average_heartrate %}
+          <span class="activity-row__hr">❤ {{ act.average_heartrate | int }} bpm</span>
+          {% endif %}
         </div>
       </div>
       {% endfor %}
     </div>
   </section>
-  {% elif not current_user.strava_token %}
+  {% elif not current_user.strava_token and not current_user.garmin_token %}
   <section class="section">
     <div class="cta-banner card">
       <div>
-        <p class="cta-banner__title">Connect Strava</p>
+        <p class="cta-banner__title">Connect Strava or Garmin</p>
         <p class="cta-banner__desc text-muted">Auto-sync your runs and get smarter coaching.</p>
       </div>
-      <a href="{{ url_for('strava_connect') }}" class="btn btn--strava btn--sm">Connect</a>
+      <a href="{{ url_for('profile') }}" class="btn btn--primary btn--sm">Connect</a>
     </div>
   </section>
   {% endif %}

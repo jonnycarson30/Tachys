@@ -37,6 +37,7 @@ from plan_templates import (
 )
 from exercise_library import seed_exercises, get_session_exercises
 import strava as strava_module
+import garmin as garmin_module
 
 load_dotenv()
 
@@ -123,7 +124,6 @@ def add_security_headers(response):
         "img-src 'self' data: blob: https:; "
         "connect-src 'self' https://maps.googleapis.com https://maps.gstatic.com "
         "https://www.googleapis.com https://api.strava.com; "
-        "frame-src https://www.youtube.com; "
         "worker-src 'self';"
     )
     return response
@@ -132,6 +132,12 @@ def add_security_headers(response):
 # ---------------------------------------------------------------------------
 # Template filters & context processors
 # ---------------------------------------------------------------------------
+@app.template_filter('urlencode')
+def urlencode_filter(s):
+    from urllib.parse import quote_plus
+    return quote_plus(str(s))
+
+
 @app.template_filter('pace_fmt')
 def pace_fmt(seconds):
     """Format seconds/km → MM:SS/km string."""
@@ -347,11 +353,22 @@ def logout():
 @app.route('/')
 @login_required
 def dashboard():
-    plan = current_user.active_plan
+    # Support plan selection via query param or session storage
+    all_plans = current_user.active_plans
+    selected_plan_id = request.args.get('plan_id', type=int)
+
+    if selected_plan_id:
+        plan = TrainingPlan.query.filter_by(
+            id=selected_plan_id, user_id=current_user.id, is_active=True
+        ).first() or (all_plans[0] if all_plans else None)
+    else:
+        plan = all_plans[0] if all_plans else None
 
     # Attempt background Strava sync (respects 30-min cooldown)
     if current_user.strava_token:
         strava_module.sync_activities(current_user)
+    if current_user.garmin_token:
+        garmin_module.sync_activities(current_user)
 
     today_session = get_today_session(plan)
     week_sessions = get_week_sessions(plan)
@@ -371,12 +388,14 @@ def dashboard():
     return render_template(
         'dashboard.html',
         plan=plan,
+        all_plans=all_plans,
         today_session=today_session,
         week_sessions=week_sessions,
         upcoming=upcoming,
         recent_activities=recent_activities,
         today_name=today_name,
         today_dow=today_dow,
+        race_distance_labels=RACE_DISTANCE_LABELS,
     )
 
 
@@ -435,11 +454,6 @@ def plan_create():
                 except ValueError:
                     gym_level = 5
 
-                # Deactivate existing plans
-                TrainingPlan.query.filter_by(
-                    user_id=current_user.id, is_active=True
-                ).update({'is_active': False})
-
                 plan = TrainingPlan(
                     user_id=current_user.id,
                     race_distance=race_distance,
@@ -480,6 +494,18 @@ def plan_detail(plan_id):
         weeks_remaining=weeks_remaining,
         race_label=RACE_DISTANCE_LABELS.get(plan.race_distance, plan.race_distance),
     )
+
+
+@app.route('/api/plan/<int:plan_id>/delete', methods=['POST'])
+@login_required
+def api_plan_delete(plan_id):
+    plan = TrainingPlan.query.filter_by(
+        id=plan_id, user_id=current_user.id
+    ).first_or_404()
+    plan.is_active = False
+    db.session.commit()
+    flash('Training plan removed.', 'info')
+    return redirect(url_for('profile'))
 
 
 @app.route('/plan/session/<int:session_id>')
@@ -758,21 +784,87 @@ def api_strava_sync():
 
 
 # ---------------------------------------------------------------------------
-# Routes tab
+# Garmin
 # ---------------------------------------------------------------------------
+@app.route('/garmin/connect')
+@login_required
+def garmin_connect():
+    if not os.environ.get('GARMIN_CLIENT_ID'):
+        flash('Garmin integration is not configured.', 'error')
+        return redirect(url_for('profile'))
+    auth_url = garmin_module.build_auth_url()
+    return redirect(auth_url)
+
+
+@app.route('/garmin/callback')
+@login_required
+def garmin_callback():
+    code = request.args.get('code')
+    error = request.args.get('error')
+
+    if error or not code:
+        flash('Garmin authorisation was denied or failed.', 'error')
+        return redirect(url_for('profile'))
+
+    data = garmin_module.exchange_code(code)
+    if not data or 'access_token' not in data:
+        flash('Failed to connect Garmin. Please try again.', 'error')
+        return redirect(url_for('profile'))
+
+    import time as _time
+    current_user.garmin_token = data['access_token']
+    current_user.garmin_refresh_token = data.get('refresh_token')
+    current_user.garmin_token_expires = int(_time.time()) + data.get('expires_in', 3600)
+    db.session.commit()
+
+    garmin_module.sync_activities(current_user, force=True)
+    flash('Garmin connected successfully!', 'success')
+    return redirect(url_for('profile'))
+
+
+@app.route('/garmin/disconnect', methods=['POST'])
+@login_required
+def garmin_disconnect():
+    current_user.garmin_token = None
+    current_user.garmin_refresh_token = None
+    current_user.garmin_token_expires = None
+    current_user.garmin_athlete_id = None
+    db.session.commit()
+    flash('Garmin disconnected.', 'info')
+    return redirect(url_for('profile'))
+
+
+@app.route('/api/garmin/sync', methods=['POST'])
+@login_required
+def api_garmin_sync():
+    if not current_user.garmin_token:
+        return jsonify({'error': 'Garmin not connected'}), 400
+    synced, err = garmin_module.sync_activities(current_user, force=True)
+    if err:
+        return jsonify({'error': err}), 502
+    return jsonify({'synced': synced})
+
+
+# ---------------------------------------------------------------------------
+# Explore tab (merged Routes + Near Me)
+# ---------------------------------------------------------------------------
+@app.route('/explore')
+@login_required
+def explore():
+    return render_template('explore.html')
+
+
+# Backward-compat redirects
 @app.route('/routes')
 @login_required
 def routes():
-    return render_template('routes.html')
+    return redirect(url_for('explore'))
 
 
-# ---------------------------------------------------------------------------
-# Near Me tab
-# ---------------------------------------------------------------------------
 @app.route('/nearby')
 @login_required
 def nearby():
-    return render_template('nearby.html')
+    return redirect(url_for('explore'))
 
 
 # ---------------------------------------------------------------------------
@@ -828,10 +920,15 @@ def profile():
                 return redirect(url_for('login'))
 
     strava_connected = bool(current_user.strava_token)
+    garmin_connected = bool(current_user.garmin_token)
+    all_plans = current_user.active_plans
     return render_template(
         'profile.html',
         strava_connected=strava_connected,
+        garmin_connected=garmin_connected,
+        all_plans=all_plans,
         error=error,
+        race_distance_labels=RACE_DISTANCE_LABELS,
     )
 
 
@@ -876,9 +973,31 @@ def forbidden(e):
 # ---------------------------------------------------------------------------
 # Database initialisation
 # ---------------------------------------------------------------------------
+def _migrate_db():
+    """Add new columns to existing databases (ALTER TABLE with try/except)."""
+    migrations = [
+        ("users", "garmin_token", "VARCHAR(512)"),
+        ("users", "garmin_refresh_token", "VARCHAR(512)"),
+        ("users", "garmin_token_expires", "BIGINT"),
+        ("users", "garmin_athlete_id", "VARCHAR(100)"),
+        ("strava_activities", "source", "VARCHAR(20) DEFAULT 'strava'"),
+    ]
+    with app.app_context():
+        with db.engine.connect() as conn:
+            for table, column, col_type in migrations:
+                try:
+                    conn.execute(
+                        db.text(f"ALTER TABLE {table} ADD COLUMN {column} {col_type}")
+                    )
+                    conn.commit()
+                except Exception:
+                    pass  # Column already exists
+
+
 def init_db():
     with app.app_context():
         db.create_all()
+        _migrate_db()
         seed_exercises()
 
 

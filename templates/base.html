@@ -81,26 +81,14 @@
       </svg>
       <span>Coach</span>
     </a>
-    <a href="{{ url_for('routes') }}"
-       class="bottom-nav__item {% if request.endpoint == 'routes' %}bottom-nav__item--active{% endif %}"
-       aria-label="Routes">
-      <svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M3 12h4l3-9 4 18 3-9h4"/>
-      </svg>
-      <span>Routes</span>
-    </a>
-    <a href="{{ url_for('nearby') }}"
-       class="bottom-nav__item {% if request.endpoint == 'nearby' %}bottom-nav__item--active{% endif %}"
-       aria-label="Near Me">
+    <a href="{{ url_for('explore') }}"
+       class="bottom-nav__item {% if request.endpoint in ['explore', 'routes', 'nearby'] %}bottom-nav__item--active{% endif %}"
+       aria-label="Explore">
       <svg class="bottom-nav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="12" cy="12" r="10"/>
-        <circle cx="12" cy="12" r="3"/>
-        <line x1="12" y1="2" x2="12" y2="6"/>
-        <line x1="12" y1="18" x2="12" y2="22"/>
-        <line x1="2" y1="12" x2="6" y2="12"/>
-        <line x1="18" y1="12" x2="22" y2="12"/>
+        <polygon points="16.24,7.76 14.12,14.12 7.76,16.24 9.88,9.88"/>
       </svg>
-      <span>Near Me</span>
+      <span>Explore</span>
     </a>
     <a href="{{ url_for('profile') }}"
        class="bottom-nav__item {% if request.endpoint == 'profile' %}bottom-nav__item--active{% endif %}"

@@ -1022,6 +1022,71 @@ details[open] .week-block__chevron { transform: rotate(180deg); }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
+/* ── Plan selector (dashboard multiple plans) ──────────────── */
+.plan-selector { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; }
+.plan-selector__label { font-size: 0.85rem; color: var(--text-muted); white-space: nowrap; }
+.plan-selector__select { flex: 1; font-size: 0.9rem; padding: 0.4rem 0.6rem; }
+.section--compact { margin-bottom: 0; }
+
+/* ── Activity HR badge ─────────────────────────────────────── */
+.activity-row__hr { font-size: 0.8rem; color: #f87171; }
+.badge-row { display: flex; gap: 0.4rem; }
+.badge--garmin { background: rgba(0,125,197,0.15); color: #007DC5; border: 1px solid rgba(0,125,197,0.3); border-radius: 20px; padding: 0.15rem 0.6rem; font-size: 0.72rem; font-weight: 600; }
+.badge--connected { background: rgba(16,185,129,0.15); color: var(--green); border: 1px solid rgba(16,185,129,0.3); border-radius: 20px; padding: 0.15rem 0.6rem; font-size: 0.72rem; font-weight: 600; }
+
+/* ── Integration cards ─────────────────────────────────────── */
+.integration-card { display: flex; align-items: center; gap: 1rem; padding: 1rem; }
+.integration-card__logo { flex-shrink: 0; }
+.integration-card__info { flex: 1; }
+.integration-card__info p { font-size: 0.85rem; margin-top: 0.15rem; }
+.integration-card__action { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-end; }
+.integration-card--disabled { opacity: 0.6; }
+.btn--strava { background: #FC4C02; color: #fff; border-radius: var(--radius-sm); padding: 0.45rem 1rem; font-size: 0.85rem; font-weight: 600; }
+.btn--garmin { background: #007DC5; color: #fff; border-radius: var(--radius-sm); padding: 0.45rem 1rem; font-size: 0.85rem; font-weight: 600; }
+.btn--danger-ghost { color: var(--red); border-color: rgba(239,68,68,0.3); }
+
+/* ── Plan list (profile) ───────────────────────────────────── */
+.plan-list { display: flex; flex-direction: column; gap: 0.75rem; }
+.plan-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.85rem 1rem; }
+.plan-row__info { display: flex; flex-direction: column; gap: 0.1rem; }
+.plan-row__info strong { font-size: 0.95rem; }
+.plan-row__info .text-muted { font-size: 0.8rem; }
+.plan-row__actions { display: flex; gap: 0.5rem; flex-shrink: 0; }
+
+/* ── Explore tabs ──────────────────────────────────────────── */
+.explore-tabs { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.25rem; }
+.explore-tab { flex-shrink: 0; padding: 0.5rem 1rem; border-radius: var(--radius-sm); border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text-muted); font-size: 0.85rem; font-weight: 500; transition: all 0.2s; cursor: pointer; }
+.explore-tab--active { background: rgba(0,212,255,0.12); border-color: rgba(0,212,255,0.3); color: var(--cyan); }
+
+/* ── Location bar ──────────────────────────────────────────── */
+.location-bar { padding: 0.75rem 1rem; }
+.location-bar__input-row { display: flex; gap: 0.5rem; }
+.location-bar__input { flex: 1; }
+.location-bar__gps { margin-top: 0.5rem; display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--text-muted); }
+
+/* ── Events calendar ───────────────────────────────────────── */
+.events-calendar { padding: 1rem; }
+.events-calendar__header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.events-calendar__month { font-weight: 600; font-size: 1rem; }
+.events-calendar__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cal-day-header { text-align: center; font-size: 0.7rem; color: var(--text-muted); padding: 0.3rem; font-weight: 600; }
+.cal-day { min-height: 36px; border-radius: 6px; padding: 0.25rem; display: flex; flex-direction: column; align-items: center; font-size: 0.8rem; color: var(--text-muted); }
+.cal-day--today { background: rgba(0,212,255,0.12); color: var(--cyan); font-weight: 700; }
+.cal-day--empty { background: transparent; }
+.cal-day__num { font-size: 0.8rem; }
+.cal-day__event { font-size: 0.6rem; background: rgba(124,58,237,0.3); color: #a78bfa; border-radius: 3px; padding: 1px 3px; margin-top: 2px; white-space: nowrap; overflow: hidden; max-width: 100%; }
+
+/* ── Info note ─────────────────────────────────────────────── */
+.info-note { padding: 0.85rem 1rem; font-size: 0.85rem; color: var(--text-muted); }
+.info-note strong { color: var(--text); }
+.info-note a { color: var(--cyan); }
+
+/* ── Result items (explore) ────────────────────────────────── */
+.result-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.85rem 1rem; margin-bottom: 0.5rem; }
+.result-item__badge { font-size: 1.2rem; flex-shrink: 0; }
+.result-item__info { flex: 1; display: flex; flex-direction: column; gap: 0.1rem; }
+.result-item__info strong { font-size: 0.95rem; }
+
 /* ── Responsive ────────────────────────────────────────────── */
 @media (min-width: 640px) {
   .page-header__title { font-size: 1.3rem; }

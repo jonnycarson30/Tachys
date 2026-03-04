@@ -14,7 +14,7 @@ EXERCISES = [
             'your toes. Drive through your heel to return. Use a chair for support '
             'while building strength.'
         ),
-        'youtube_id': 'vq5-vdgJc0I',
+        'youtube_id':'vq5-vdgJc0I',
         'difficulty': 'advanced',
         'category': 'strength',
     },
@@ -26,7 +26,7 @@ EXERCISES = [
             'sending them back as the weights travel down your legs. Keep a neutral '
             'spine throughout. Return by driving hips forward.'
         ),
-        'youtube_id': 'JCXUYuzwNrM',
+        'youtube_id':'JCXUYuzwNrM',
         'difficulty': 'intermediate',
         'category': 'strength',
     },
@@ -39,7 +39,7 @@ EXERCISES = [
             'hips upward until your body is straight. Squeeze glutes at the top. '
             'Essential for running power.'
         ),
-        'youtube_id': 'LM8XfHDGZAA',
+        'youtube_id':'LM8XfHDGZAA',
         'difficulty': 'intermediate',
         'category': 'strength',
     },
@@ -51,7 +51,7 @@ EXERCISES = [
             'then rise onto your toes as high as possible. Control the descent for '
             '3 seconds. Critical injury prevention for runners. Aim for 3 × 15.'
         ),
-        'youtube_id': 'gwLzBJYoWlI',
+        'youtube_id':'gwLzBJYoWlI',
         'difficulty': 'beginner',
         'category': 'strength',
     },
@@ -64,7 +64,7 @@ EXERCISES = [
             'in a straight line. Hold for time or add hip dips for progression. '
             'Protects knees and hips.'
         ),
-        'youtube_id': 'R_8RFVc2tz8',
+        'youtube_id':'R_8RFVc2tz8',
         'difficulty': 'advanced',
         'category': 'strength',
     },
@@ -76,7 +76,7 @@ EXERCISES = [
             'Step sideways, maintaining constant tension in the band. Take 15 steps '
             'each direction. Activates the glute medius — key for knee tracking.'
         ),
-        'youtube_id': '4B5rWNTpBKs',
+        'youtube_id':'4B5rWNTpBKs',
         'difficulty': 'beginner',
         'category': 'strength',
     },
@@ -88,7 +88,7 @@ EXERCISES = [
             'upward, landing softly with bent knees. Step down carefully. Develops '
             'explosive power and running economy. Only do when fully rested.'
         ),
-        'youtube_id': '52loww6e9Gg',
+        'youtube_id':'52loww6e9Gg',
         'difficulty': 'intermediate',
         'category': 'strength',
     },
@@ -101,7 +101,7 @@ EXERCISES = [
             'hard at the top. Progress to single-leg or add weight. '
             '3 × 15–20 reps.'
         ),
-        'youtube_id': 'OUgsJ8-Vi0E',
+        'youtube_id':'OUgsJ8-Vi0E',
         'difficulty': 'beginner',
         'category': 'strength',
     },
@@ -114,7 +114,7 @@ EXERCISES = [
             'Lower with control. Mimics the single-leg push-off in running. '
             '3 × 10 each leg.'
         ),
-        'youtube_id': 'dQcHFZgYnKU',
+        'youtube_id':'dQcHFZgYnKU',
         'difficulty': 'beginner',
         'category': 'strength',
     },
@@ -127,7 +127,7 @@ EXERCISES = [
             'One of the best single-leg exercises for runners. Hold dumbbells '
             'for added resistance. 3 × 8–10 each leg.'
         ),
-        'youtube_id': '2C-uNgKwPLE',
+        'youtube_id':'2C-uNgKwPLE',
         'difficulty': 'intermediate',
         'category': 'strength',
     },
@@ -141,7 +141,7 @@ EXERCISES = [
             'pushing up with hands and curling back. Reduces hamstring injury risk '
             'by up to 50%.'
         ),
-        'youtube_id': 'dCr4AQ_XNVI',
+        'youtube_id':'dCr4AQ_XNVI',
         'difficulty': 'advanced',
         'category': 'strength',
     },
@@ -154,7 +154,7 @@ EXERCISES = [
             'Builds quad endurance — crucial for downhill running control. '
             'Aim for 60 seconds.'
         ),
-        'youtube_id': 'y-wV4Venusw',
+        'youtube_id':'y-wV4Venusw',
         'difficulty': 'beginner',
         'category': 'strength',
     },
@@ -167,7 +167,7 @@ EXERCISES = [
             'the floor — keeping your lower back pressed down. Return and repeat. '
             'Essential for running posture and reducing lower back pain.'
         ),
-        'youtube_id': 'g_BYB0R-4Ws',
+        'youtube_id':'g_BYB0R-4Ws',
         'difficulty': 'beginner',
         'category': 'strength',
     },
@@ -180,7 +180,7 @@ EXERCISES = [
             'Alternate sides. Develops the core stability needed to maintain '
             'upright posture in late-race fatigue.'
         ),
-        'youtube_id': 'wiFNA3sqjCA',
+        'youtube_id':'wiFNA3sqjCA',
         'difficulty': 'beginner',
         'category': 'strength',
     },
@@ -193,7 +193,7 @@ EXERCISES = [
             'running which causes IT band syndrome and knee pain. '
             '3 × 12 each side.'
         ),
-        'youtube_id': 'QLFqKPdSvO4',
+        'youtube_id':'QLFqKPdSvO4',
         'difficulty': 'intermediate',
         'category': 'strength',
     },
@@ -206,7 +206,7 @@ EXERCISES = [
             'More knee-friendly than forward lunge. Hold dumbbells to progress. '
             '3 × 10–12 each leg.'
         ),
-        'youtube_id': 'D7KaRcUTQeE',
+        'youtube_id':'D7KaRcUTQeE',
         'difficulty': 'beginner',
         'category': 'strength',
     },
@@ -219,7 +219,7 @@ EXERCISES = [
             'Push off to return. Trains the frontal plane movement pattern often '
             'neglected in running. 3 × 10 each leg.'
         ),
-        'youtube_id': '6UQWT_oKf4o',
+        'youtube_id':'6UQWT_oKf4o',
         'difficulty': 'beginner',
         'category': 'strength',
     },
@@ -233,7 +233,7 @@ EXERCISES = [
             'Activates glute medius — key for knee and IT band health. '
             '3 × 15–20 each side.'
         ),
-        'youtube_id': '0rdxGCRFaD4',
+        'youtube_id':'0rdxGCRFaD4',
         'difficulty': 'beginner',
         'category': 'strength',
     },
@@ -246,7 +246,7 @@ EXERCISES = [
             'your hips or arching your lower back. Can be done with a resistance '
             'band. 3 × 15 each leg.'
         ),
-        'youtube_id': 'SJ1Xuz9D-ZQ',
+        'youtube_id':'SJ1Xuz9D-ZQ',
         'difficulty': 'beginner',
         'category': 'strength',
     },
@@ -259,7 +259,7 @@ EXERCISES = [
             'leg extends behind. Keep a flat back throughout. Builds single-leg '
             'stability critical for running. 3 × 8 each leg.'
         ),
-        'youtube_id': '2tM1_Lk5f6s',
+        'youtube_id':'2tM1_Lk5f6s',
         'difficulty': 'intermediate',
         'category': 'strength',
     },
@@ -274,7 +274,7 @@ EXERCISES = [
             'tendon, preventing the most common running injuries. '
             'Do 3 × 15 on each side.'
         ),
-        'youtube_id': 'VjiNTHfHv1M',
+        'youtube_id':'VjiNTHfHv1M',
         'difficulty': 'beginner',
         'category': 'mobility',
     },
@@ -287,7 +287,7 @@ EXERCISES = [
             'Prevents shin splints — neglected but essential for all runners. '
             '3 × 20–25 reps.'
         ),
-        'youtube_id': 'W5kcQXBfVuU',
+        'youtube_id':'W5kcQXBfVuU',
         'difficulty': 'beginner',
         'category': 'mobility',
     },
@@ -300,7 +300,7 @@ EXERCISES = [
             'then switch. Poor ankle dorsiflexion causes overpronation and knee '
             'pain. Do this daily if tight.'
         ),
-        'youtube_id': 'mSZWSQSSEjE',
+        'youtube_id':'mSZWSQSSEjE',
         'difficulty': 'beginner',
         'category': 'mobility',
     },
@@ -313,7 +313,7 @@ EXERCISES = [
             'in the front of your hip. Hold 60–90 seconds. Tight hip flexors cause '
             'anterior pelvic tilt which reduces stride length.'
         ),
-        'youtube_id': 'q5HaEjf_Rsc',
+        'youtube_id':'q5HaEjf_Rsc',
         'difficulty': 'beginner',
         'category': 'mobility',
     },
@@ -326,7 +326,7 @@ EXERCISES = [
             'along your outer hip and thigh. Hold 60 seconds each side. '
             'Reduces the risk of IT band syndrome.'
         ),
-        'youtube_id': 'TRQoL-3oI4E',
+        'youtube_id':'TRQoL-3oI4E',
         'difficulty': 'beginner',
         'category': 'mobility',
     },
@@ -339,7 +339,7 @@ EXERCISES = [
             'Pause on tender spots for 20–30 seconds. Do after runs or before '
             'sleep. 2–3 minutes per leg.'
         ),
-        'youtube_id': 'R3MglAXKFRk',
+        'youtube_id':'R3MglAXKFRk',
         'difficulty': 'beginner',
         'category': 'mobility',
     },
@@ -352,7 +352,7 @@ EXERCISES = [
             'knee. Rotate your leg inward and outward to hit different fibres. '
             '2 minutes per leg.'
         ),
-        'youtube_id': 'cEp61GF2JAc',
+        'youtube_id':'cEp61GF2JAc',
         'difficulty': 'beginner',
         'category': 'mobility',
     },
@@ -365,7 +365,7 @@ EXERCISES = [
             'stretch. Relieves sciatica-type symptoms and hip tightness common in '
             'runners. Hold 60 seconds each side.'
         ),
-        'youtube_id': '3mYbPBxFTGM',
+        'youtube_id':'3mYbPBxFTGM',
         'difficulty': 'beginner',
         'category': 'mobility',
     },
@@ -378,7 +378,7 @@ EXERCISES = [
             'your shoulders. Counteracts the forward-hunched posture from desk work. '
             'Hold 30–60 seconds. Do this before every run.'
         ),
-        'youtube_id': 'Z7RVOU3DKTY',
+        'youtube_id':'Z7RVOU3DKTY',
         'difficulty': 'beginner',
         'category': 'mobility',
     },
@@ -392,7 +392,7 @@ EXERCISES = [
             'for hip mobility that directly improves stride length and reduces '
             'lower back pain.'
         ),
-        'youtube_id': 'c4L1zGT5tB4',
+        'youtube_id':'c4L1zGT5tB4',
         'difficulty': 'beginner',
         'category': 'mobility',
     },

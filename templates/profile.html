@@ -72,35 +72,105 @@
     </form>
   </section>
 
-  <!-- Strava -->
+  <!-- Training Plans -->
+  {% if all_plans %}
   <section class="section">
-    <h2 class="section__title">Strava</h2>
-    <div class="card">
-      {% if strava_connected %}
-      <div class="strava-status strava-status--connected">
-        <div class="strava-status__dot strava-status__dot--on"></div>
-        <div>
-          <strong>Connected</strong>
-          <p class="text-muted">Your runs are automatically synced.</p>
-        </div>
-      </div>
-      <form method="POST" action="{{ url_for('strava_disconnect') }}" class="mt-3">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <button type="submit" class="btn btn--ghost btn--sm">Disconnect Strava</button>
-      </form>
-      {% else %}
-      <div class="strava-status">
-        <div class="strava-status__dot"></div>
-        <div>
-          <strong>Not connected</strong>
-          <p class="text-muted">Connect Strava to auto-sync your runs and get smarter coaching.</p>
-        </div>
-      </div>
-      <a href="{{ url_for('strava_connect') }}" class="btn btn--strava mt-3">
-        Connect with Strava
-      </a>
-      {% endif %}
+    <div class="section__header">
+      <h2 class="section__title">Training Plans</h2>
+      <a href="{{ url_for('plan_create') }}" class="btn btn--ghost btn--sm">+ New plan</a>
     </div>
+    <div class="plan-list">
+      {% for p in all_plans %}
+      <div class="plan-row card">
+        <div class="plan-row__info">
+          <strong>{{ race_distance_labels.get(p.race_distance, p.race_distance) }}</strong>
+          <span class="text-muted">{{ p.race_date.strftime('%d %b %Y') }}</span>
+          <span class="text-muted">Week {{ p.current_week_number }} of {{ p.total_weeks }}</span>
+        </div>
+        <div class="plan-row__actions">
+          <a href="{{ url_for('plan_detail', plan_id=p.id) }}" class="btn btn--ghost btn--sm">View</a>
+          <form method="POST" action="{{ url_for('api_plan_delete', plan_id=p.id) }}"
+                style="display:inline;"
+                onsubmit="return confirm('Remove this training plan?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" class="btn btn--ghost btn--sm btn--danger-ghost">Remove</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Integrations -->
+  <section class="section">
+    <h2 class="section__title">Integrations</h2>
+
+    <!-- Strava -->
+    <div class="card integration-card">
+      <div class="integration-card__logo">
+        <svg viewBox="0 0 24 24" fill="#FC4C02" width="28" height="28"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.599h4.172L10.463 0l-7 13.828h4.169"/></svg>
+      </div>
+      <div class="integration-card__info">
+        <strong>Strava</strong>
+        <p class="text-muted">
+          {% if strava_connected %}Auto-syncing your runs.{% else %}Connect to auto-sync your runs.{% endif %}
+        </p>
+      </div>
+      <div class="integration-card__action">
+        {% if strava_connected %}
+        <span class="badge badge--connected">Connected</span>
+        <form method="POST" action="{{ url_for('strava_disconnect') }}" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="btn btn--ghost btn--sm">Disconnect</button>
+        </form>
+        {% else %}
+        <a href="{{ url_for('strava_connect') }}" class="btn btn--strava btn--sm">Connect</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Garmin -->
+    <div class="card integration-card mt-3">
+      <div class="integration-card__logo">
+        <svg viewBox="0 0 24 24" fill="#007DC5" width="28" height="28"><circle cx="12" cy="12" r="10" fill="#007DC5"/><path d="M8 12h8M12 8v8" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+      <div class="integration-card__info">
+        <strong>Garmin Connect</strong>
+        <p class="text-muted">
+          {% if garmin_connected %}Syncing activities from Garmin.{% else %}Connect to sync Garmin runs and heart rate.{% endif %}
+        </p>
+      </div>
+      <div class="integration-card__action">
+        {% if garmin_connected %}
+        <span class="badge badge--connected">Connected</span>
+        <form method="POST" action="{{ url_for('garmin_disconnect') }}" style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="btn btn--ghost btn--sm">Disconnect</button>
+        </form>
+        {% else %}
+        <a href="{{ url_for('garmin_connect') }}" class="btn btn--garmin btn--sm">Connect</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Apple Health -->
+    <div class="card integration-card mt-3 integration-card--disabled">
+      <div class="integration-card__logo">
+        <svg viewBox="0 0 24 24" fill="#FF375F" width="28" height="28"><path d="M12 21.593c-5.63-5.539-11-10.297-11-14.402 0-3.791 3.068-5.191 5.281-5.191 1.312 0 4.151.501 5.719 4.457 1.59-3.968 4.464-4.447 5.726-4.447 2.54 0 5.274 1.621 5.274 5.181 0 4.069-5.136 8.625-11 14.402z"/></svg>
+      </div>
+      <div class="integration-card__info">
+        <strong>Apple Health</strong>
+        <p class="text-muted">Apple Health sync requires the iOS app version. Coming soon.</p>
+      </div>
+      <div class="integration-card__action">
+        <button class="btn btn--ghost btn--sm" disabled
+                title="Apple Health sync requires the iOS app version. Coming soon.">
+          Coming soon
+        </button>
+      </div>
+    </div>
+
   </section>
 
   <!-- Install PWA -->
@@ -114,7 +184,6 @@
           Install PACR for a native app experience — faster, offline-ready, and no browser chrome.
         </p>
       </div>
-      <!-- Android install button (shown when prompt is available) -->
       <button class="btn btn--primary btn--sm" id="installPwaBtn" style="display:none;" onclick="installPWA()">
         Install
       </button>
@@ -155,10 +224,8 @@
 
 {% block scripts %}
 <script>
-// Show iOS instructions if on iOS
 const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-
 if (isIos && !isStandalone) {
   document.getElementById('iosInstructions').style.display = 'block';
 }

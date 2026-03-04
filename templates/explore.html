@@ -1,0 +1,635 @@
+{% extends 'base.html' %}
+{% block title %}Explore{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header__inner">
+    <h1 class="page-header__title">Explore</h1>
+  </div>
+</div>
+
+<div class="page-content">
+
+  <!-- ── Location input ──────────────────────────────────────────────────── -->
+  <section class="section section--compact">
+    <div class="card location-bar">
+      <div class="location-bar__input-row">
+        <input
+          class="form__input location-bar__input"
+          type="text"
+          id="locationInput"
+          placeholder="Enter postcode, town or address…"
+          maxlength="100"
+          onkeydown="if(event.key==='Enter') applyLocation()"
+        >
+        <button class="btn btn--primary" onclick="applyLocation()">Search</button>
+      </div>
+      <button class="btn btn--ghost btn--sm location-bar__gps" onclick="useMyLocation()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+          <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+        </svg>
+        Use my location
+      </button>
+    </div>
+  </section>
+
+  <!-- ── Section tabs ────────────────────────────────────────────────────── -->
+  <section class="section section--compact">
+    <div class="explore-tabs">
+      <button class="explore-tab explore-tab--active" data-tab="routes" onclick="switchTab('routes', this)">
+        🗺 Route Planner
+      </button>
+      <button class="explore-tab" data-tab="clubs" onclick="switchTab('clubs', this)">
+        🏃 Clubs & parkruns
+      </button>
+      <button class="explore-tab" data-tab="events" onclick="switchTab('events', this)">
+        🏁 Events
+      </button>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       TAB 1 — ROUTE PLANNER
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <div id="tab-routes" class="explore-tab-content">
+
+    <div class="card map-controls">
+      <div class="map-controls__row">
+        <label class="form__label">Distance: <strong id="distanceLabel">5 km</strong></label>
+        <input type="range" class="form__slider" id="distanceSlider"
+               min="1" max="30" value="5" step="0.5"
+               oninput="document.getElementById('distanceLabel').textContent = this.value + ' km'">
+      </div>
+
+      <div class="map-controls__row map-controls__toggles">
+        <label class="toggle-option">
+          <input type="checkbox" id="loopToggle" checked>
+          <span class="toggle-option__label">Loop route</span>
+        </label>
+        <label class="toggle-option">
+          <input type="checkbox" id="avoidBusyToggle">
+          <span class="toggle-option__label">Avoid busy roads</span>
+        </label>
+      </div>
+
+      <div class="map-controls__row">
+        <label class="form__label">Surface preference</label>
+        <div class="btn-group">
+          <button class="btn btn--option btn--option--active" data-surface="road" onclick="setSurface(this)">Road</button>
+          <button class="btn btn--option" data-surface="trail" onclick="setSurface(this)">Trail</button>
+          <button class="btn btn--option" data-surface="mixed" onclick="setSurface(this)">Mixed</button>
+        </div>
+      </div>
+
+      <button class="btn btn--primary btn--full" onclick="generateRoute()" id="generateBtn">
+        Generate route
+      </button>
+    </div>
+
+    <div class="map-container" id="routeMapContainer">
+      {% if google_maps_key %}
+      <div id="routeMap" class="map"></div>
+      {% else %}
+      <div class="map-placeholder">
+        <div class="map-placeholder__icon">🗺️</div>
+        <p>Google Maps API key not configured.</p>
+        <p class="text-muted">Add GOOGLE_MAPS_API_KEY to your environment variables.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="route-info card" id="routeInfo" style="display:none;">
+      <div class="route-info__stats">
+        <div class="route-info__stat">
+          <span class="route-info__val" id="routeDistance">—</span>
+          <span class="text-muted">distance</span>
+        </div>
+        <div class="route-info__stat">
+          <span class="route-info__val" id="routeDuration">—</span>
+          <span class="text-muted">estimated</span>
+        </div>
+        <div class="route-info__stat">
+          <span class="route-info__val" id="routeElevation">—</span>
+          <span class="text-muted">elevation</span>
+        </div>
+      </div>
+      <a href="#" class="btn btn--ghost btn--sm" id="openInMapsBtn" target="_blank">Open in Maps</a>
+    </div>
+
+  </div><!-- /tab-routes -->
+
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       TAB 2 — CLUBS & PARKRUNS
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <div id="tab-clubs" class="explore-tab-content" style="display:none;">
+
+    <div class="card map-controls">
+      <div class="map-controls__row map-controls__toggles">
+        <label class="toggle-option">
+          <input type="checkbox" id="showClubsToggle" checked onchange="refreshClubMap()">
+          <span class="toggle-option__label">🔵 Running clubs</span>
+        </label>
+        <label class="toggle-option">
+          <input type="checkbox" id="showParkrunToggle" checked onchange="refreshClubMap()">
+          <span class="toggle-option__label">🟠 parkruns</span>
+        </label>
+      </div>
+      <button class="btn btn--primary btn--full mt-2" onclick="searchClubsAndParkruns()">Find near me</button>
+    </div>
+
+    <div class="map-container">
+      {% if google_maps_key %}
+      <div id="clubMap" class="map"></div>
+      {% else %}
+      <div class="map-placeholder">
+        <div class="map-placeholder__icon">🗺️</div>
+        <p>Google Maps API key not configured.</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Results list -->
+    <div id="clubResultsList" class="results-list mt-3"></div>
+
+    <!-- Parkrun info note -->
+    <div class="card info-note mt-3">
+      <p><strong>🟠 parkrun</strong> — free 5K every Saturday at 9am. Visit
+        <a href="https://www.parkrun.org.uk" target="_blank" rel="noopener">parkrun.org.uk</a>
+        to register and find your nearest event.
+      </p>
+    </div>
+
+  </div><!-- /tab-clubs -->
+
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       TAB 3 — EVENTS CALENDAR
+  ══════════════════════════════════════════════════════════════════════════ -->
+  <div id="tab-events" class="explore-tab-content" style="display:none;">
+
+    <div class="card map-controls">
+      <div class="map-controls__row">
+        <label class="form__label">Search radius</label>
+        <div class="btn-group">
+          <button class="btn btn--option btn--option--active" data-radius="16" onclick="setRadius(this)">10 mi</button>
+          <button class="btn btn--option" data-radius="40" onclick="setRadius(this)">25 mi</button>
+          <button class="btn btn--option" data-radius="80" onclick="setRadius(this)">50 mi</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Calendar grid -->
+    <div class="events-calendar card" id="eventsCalendar">
+      <div class="events-calendar__header">
+        <button class="btn btn--ghost btn--sm" onclick="prevMonth()">‹</button>
+        <span id="calendarMonthLabel" class="events-calendar__month"></span>
+        <button class="btn btn--ghost btn--sm" onclick="nextMonth()">›</button>
+      </div>
+      <div class="events-calendar__grid" id="calendarGrid"></div>
+    </div>
+
+    <!-- Event sources -->
+    <div class="card mt-3">
+      <p class="text-muted mb-2" style="font-size:0.85rem;">
+        Live event sync coming soon. Find races near you on these sites:
+      </p>
+      <div class="external-links">
+        <a href="https://www.parkrun.org.uk/events/events/" target="_blank" rel="noopener" class="external-link-btn card">
+          <span class="external-link-btn__icon">🟠</span>
+          <div>
+            <strong>parkrun</strong>
+            <span class="text-muted">Free 5K every Saturday</span>
+          </div>
+          <span>→</span>
+        </a>
+        <a href="https://www.runbritain.com/races/search" target="_blank" rel="noopener" class="external-link-btn card">
+          <span class="external-link-btn__icon">🏴󠁧󠁢󠁥󠁮󠁧󠁿</span>
+          <div>
+            <strong>RunBritain</strong>
+            <span class="text-muted">UK race calendar</span>
+          </div>
+          <span>→</span>
+        </a>
+        <a href="https://www.strava.com/local" target="_blank" rel="noopener" class="external-link-btn card">
+          <span class="external-link-btn__icon">🟠</span>
+          <div>
+            <strong>Strava Events</strong>
+            <span class="text-muted">Local group runs & races</span>
+          </div>
+          <span>→</span>
+        </a>
+        <a href="https://www.raceatyourpace.co.uk" target="_blank" rel="noopener" class="external-link-btn card">
+          <span class="external-link-btn__icon">🏁</span>
+          <div>
+            <strong>Race at Your Pace</strong>
+            <span class="text-muted">Virtual & in-person events</span>
+          </div>
+          <span>→</span>
+        </a>
+      </div>
+    </div>
+
+  </div><!-- /tab-events -->
+
+</div><!-- /page-content -->
+{% endblock %}
+
+
+{% block scripts %}
+<!-- ── Shared location state ─────────────────────────────────────────────── -->
+<script>
+let sharedLocation = null;  // { lat, lng, address }
+let currentRadiusKm = 16;
+let currentSurface = 'road';
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.explore-tab-content').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.explore-tab').forEach(b => b.classList.remove('explore-tab--active'));
+  document.getElementById('tab-' + tab).style.display = 'block';
+  btn.classList.add('explore-tab--active');
+}
+
+function setRadius(btn) {
+  document.querySelectorAll('[data-radius]').forEach(b => b.classList.remove('btn--option--active'));
+  btn.classList.add('btn--option--active');
+  currentRadiusKm = parseInt(btn.dataset.radius);
+}
+
+function setSurface(btn) {
+  document.querySelectorAll('[data-surface]').forEach(b => b.classList.remove('btn--option--active'));
+  btn.classList.add('btn--option--active');
+  currentSurface = btn.dataset.surface;
+}
+
+async function applyLocation() {
+  const val = document.getElementById('locationInput').value.trim();
+  if (!val) { showToast('Please enter a location', 'error'); return; }
+
+  if (typeof google === 'undefined') {
+    showToast('Maps not available — add GOOGLE_MAPS_API_KEY', 'error');
+    return;
+  }
+
+  const geocoder = new google.maps.Geocoder();
+  geocoder.geocode({ address: val }, (results, status) => {
+    if (status !== 'OK' || !results[0]) {
+      showToast('Location not found. Try a different postcode or address.', 'error');
+      return;
+    }
+    const loc = results[0].geometry.location;
+    sharedLocation = { lat: loc.lat(), lng: loc.lng(), address: results[0].formatted_address };
+    showToast('Location set: ' + sharedLocation.address, 'success');
+    refreshMapsToLocation();
+  });
+}
+
+function useMyLocation() {
+  if (!navigator.geolocation) {
+    showToast('Geolocation not supported by your browser', 'error');
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(pos => {
+    sharedLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude, address: 'My location' };
+    document.getElementById('locationInput').value = 'My location';
+    showToast('Using your current location', 'success');
+    refreshMapsToLocation();
+  }, () => {
+    showToast('Could not get your location', 'error');
+  });
+}
+
+function refreshMapsToLocation() {
+  if (!sharedLocation) return;
+  if (routeMap) {
+    routeMap.setCenter({ lat: sharedLocation.lat, lng: sharedLocation.lng });
+    routeMap.setZoom(14);
+  }
+  if (clubMap) {
+    clubMap.setCenter({ lat: sharedLocation.lat, lng: sharedLocation.lng });
+    clubMap.setZoom(13);
+  }
+}
+</script>
+
+{% if google_maps_key %}
+<!-- ── Dark map style ──────────────────────────────────────────────────── -->
+<script>
+const DARK_MAP_STYLE = [
+  { elementType: 'geometry', stylers: [{ color: '#1a1f35' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#1a1f35' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#8b95b5' }] },
+  { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#2d3552' }] },
+  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#2d3552' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#212a45' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#3d4f7c' }] },
+  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0d1426' }] },
+];
+</script>
+
+<!-- ── Route map ──────────────────────────────────────────────────────── -->
+<script src="{{ url_for('static', filename='js/maps.js') }}"></script>
+<script>
+let routeMap, clubMap, clubService;
+let clubMarkers = [], parkrunMarkers = [];
+
+function initExploreMap() {
+  const defaultCenter = { lat: 51.5074, lng: -0.1278 };
+  const center = sharedLocation
+    ? { lat: sharedLocation.lat, lng: sharedLocation.lng }
+    : defaultCenter;
+
+  routeMap = new google.maps.Map(document.getElementById('routeMap'), {
+    zoom: 14,
+    center,
+    styles: DARK_MAP_STYLE,
+    disableDefaultUI: false,
+    zoomControl: true,
+    mapTypeControl: false,
+    streetViewControl: false,
+    fullscreenControl: false,
+  });
+
+  clubMap = new google.maps.Map(document.getElementById('clubMap'), {
+    zoom: 13,
+    center,
+    styles: DARK_MAP_STYLE,
+    disableDefaultUI: false,
+    zoomControl: true,
+    mapTypeControl: false,
+    streetViewControl: false,
+    fullscreenControl: false,
+  });
+
+  clubService = new google.maps.places.PlacesService(clubMap);
+
+  // Attempt geolocation if no location set
+  if (!sharedLocation && navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      routeMap.setCenter(loc);
+      clubMap.setCenter(loc);
+    });
+  }
+}
+
+// ── Route generation ────────────────────────────────────────────────────
+function generateRoute() {
+  if (!sharedLocation) {
+    showToast('Please enter a location first', 'error');
+    return;
+  }
+  if (typeof google === 'undefined') return;
+
+  const distKm = parseFloat(document.getElementById('distanceSlider').value);
+  const isLoop = document.getElementById('loopToggle').checked;
+  const origin = new google.maps.LatLng(sharedLocation.lat, sharedLocation.lng);
+
+  // Generate a simple waypoint for loop route
+  const offsetLat = (distKm / 2) / 111;  // rough lat offset
+  const waypoint = isLoop
+    ? new google.maps.LatLng(sharedLocation.lat + offsetLat, sharedLocation.lng + offsetLat * 0.5)
+    : null;
+
+  const directionsService = new google.maps.DirectionsService();
+  const directionsRenderer = new google.maps.DirectionsRenderer({
+    suppressMarkers: false,
+    polylineOptions: { strokeColor: '#00d4ff', strokeWeight: 4 },
+  });
+  directionsRenderer.setMap(routeMap);
+
+  const request = {
+    origin,
+    destination: origin,
+    waypoints: waypoint ? [{ location: waypoint, stopover: false }] : [],
+    travelMode: google.maps.TravelMode.WALKING,
+    optimizeWaypoints: true,
+  };
+
+  const btn = document.getElementById('generateBtn');
+  btn.textContent = 'Generating…';
+  btn.disabled = true;
+
+  directionsService.route(request, (result, status) => {
+    btn.textContent = 'Generate route';
+    btn.disabled = false;
+
+    if (status === 'OK') {
+      directionsRenderer.setDirections(result);
+      const leg = result.routes[0].legs[0];
+      document.getElementById('routeDistance').textContent = leg.distance.text;
+      document.getElementById('routeDuration').textContent = leg.duration.text;
+      document.getElementById('routeElevation').textContent = '—';
+      document.getElementById('routeInfo').style.display = 'block';
+
+      const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${sharedLocation.lat},${sharedLocation.lng}&destination=${sharedLocation.lat},${sharedLocation.lng}&travelmode=walking`;
+      document.getElementById('openInMapsBtn').href = mapsUrl;
+    } else {
+      showToast('Could not generate route. Try a different location.', 'error');
+    }
+  });
+}
+
+// ── Clubs & parkruns ─────────────────────────────────────────────────────
+function clearClubMarkers() {
+  clubMarkers.forEach(m => m.setMap(null));
+  parkrunMarkers.forEach(m => m.setMap(null));
+  clubMarkers = [];
+  parkrunMarkers = [];
+}
+
+function searchClubsAndParkruns() {
+  if (!sharedLocation) {
+    showToast('Please enter a location first', 'error');
+    return;
+  }
+
+  clearClubMarkers();
+  const listEl = document.getElementById('clubResultsList');
+  listEl.innerHTML = '<p class="text-muted text-center mt-4">Searching…</p>';
+
+  const location = new google.maps.LatLng(sharedLocation.lat, sharedLocation.lng);
+  const showClubs = document.getElementById('showClubsToggle').checked;
+  const showParkruns = document.getElementById('showParkrunToggle').checked;
+  const results = [];
+
+  let pending = 0;
+  function done() {
+    pending--;
+    if (pending <= 0) renderClubList(results, listEl);
+  }
+
+  if (showClubs) {
+    pending++;
+    clubService.textSearch({ location, radius: currentRadiusKm * 1000, query: 'running club' },
+      (places, status) => {
+        if (status === google.maps.places.PlacesServiceStatus.OK && places) {
+          places.slice(0, 8).forEach(place => {
+            const marker = new google.maps.Marker({
+              map: clubMap,
+              position: place.geometry.location,
+              title: place.name,
+              icon: { path: google.maps.SymbolPath.CIRCLE, scale: 9,
+                      fillColor: '#00d4ff', fillOpacity: 1,
+                      strokeColor: '#0a0e1a', strokeWeight: 2 },
+            });
+            const infoWindow = new google.maps.InfoWindow({
+              content: `<div style="color:#111;padding:4px"><strong>${place.name}</strong><br>${place.vicinity || ''}</div>`,
+            });
+            marker.addListener('click', () => infoWindow.open(clubMap, marker));
+            clubMarkers.push(marker);
+            results.push({ name: place.name, address: place.vicinity || '', type: 'club',
+                           mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name)}` });
+          });
+        }
+        done();
+      });
+  }
+
+  if (showParkruns) {
+    pending++;
+    clubService.textSearch({ location, radius: currentRadiusKm * 1000, query: 'parkrun' },
+      (places, status) => {
+        if (status === google.maps.places.PlacesServiceStatus.OK && places) {
+          places.slice(0, 8).forEach(place => {
+            const marker = new google.maps.Marker({
+              map: clubMap,
+              position: place.geometry.location,
+              title: place.name,
+              icon: { path: google.maps.SymbolPath.CIRCLE, scale: 9,
+                      fillColor: '#f97316', fillOpacity: 1,
+                      strokeColor: '#0a0e1a', strokeWeight: 2 },
+            });
+            const infoWindow = new google.maps.InfoWindow({
+              content: `<div style="color:#111;padding:4px"><strong>${place.name}</strong><br>${place.vicinity || ''}<br><small>Free 5K — Saturdays 9am</small></div>`,
+            });
+            marker.addListener('click', () => infoWindow.open(clubMap, marker));
+            parkrunMarkers.push(marker);
+            results.push({ name: place.name, address: place.vicinity || '', type: 'parkrun',
+                           mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name)}`,
+                           extra: 'Free 5K · Saturdays 9am' });
+          });
+        }
+        done();
+      });
+  }
+
+  if (pending === 0) renderClubList(results, listEl);
+}
+
+function refreshClubMap() {
+  if (sharedLocation) searchClubsAndParkruns();
+}
+
+function renderClubList(results, listEl) {
+  if (!results.length) {
+    listEl.innerHTML = '<p class="text-muted text-center mt-4">No clubs or parkruns found in this area.</p>';
+    return;
+  }
+  listEl.innerHTML = '';
+  results.forEach(r => {
+    const item = document.createElement('div');
+    item.className = 'result-item card';
+    item.innerHTML = `
+      <div class="result-item__badge">${r.type === 'parkrun' ? '🟠' : '🔵'}</div>
+      <div class="result-item__info">
+        <strong>${r.name}</strong>
+        <span class="text-muted">${r.address}</span>
+        ${r.extra ? `<span class="text-muted" style="font-size:0.8rem;">${r.extra}</span>` : ''}
+      </div>
+      <a href="${r.mapsUrl}" target="_blank" rel="noopener" class="btn btn--ghost btn--sm">Maps</a>
+    `;
+    listEl.appendChild(item);
+  });
+}
+</script>
+
+<!-- ── Events calendar ────────────────────────────────────────────────── -->
+<script>
+let calendarDate = new Date();
+
+function renderCalendar() {
+  const monthNames = ['January','February','March','April','May','June',
+                      'July','August','September','October','November','December'];
+  const year = calendarDate.getFullYear();
+  const month = calendarDate.getMonth();
+  document.getElementById('calendarMonthLabel').textContent = `${monthNames[month]} ${year}`;
+
+  const grid = document.getElementById('calendarGrid');
+  grid.innerHTML = '';
+
+  // Day headers
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => {
+    const h = document.createElement('div');
+    h.className = 'cal-day-header';
+    h.textContent = d;
+    grid.appendChild(h);
+  });
+
+  const firstDay = new Date(year, month, 1).getDay();  // 0=Sun
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const startOffset = (firstDay + 6) % 7;  // convert to Mon=0
+
+  // Empty cells
+  for (let i = 0; i < startOffset; i++) {
+    const empty = document.createElement('div');
+    empty.className = 'cal-day cal-day--empty';
+    grid.appendChild(empty);
+  }
+
+  const today = new Date();
+  for (let d = 1; d <= daysInMonth; d++) {
+    const cell = document.createElement('div');
+    const isToday = d === today.getDate() && month === today.getMonth() && year === today.getFullYear();
+    cell.className = 'cal-day' + (isToday ? ' cal-day--today' : '');
+    cell.innerHTML = `<span class="cal-day__num">${d}</span>`;
+    grid.appendChild(cell);
+  }
+}
+
+function prevMonth() {
+  calendarDate.setMonth(calendarDate.getMonth() - 1);
+  renderCalendar();
+}
+
+function nextMonth() {
+  calendarDate.setMonth(calendarDate.getMonth() + 1);
+  renderCalendar();
+}
+
+// ── Load Google Maps API ─────────────────────────────────────────────────
+(function() {
+  const script = document.createElement('script');
+  script.src = `https://maps.googleapis.com/maps/api/js?key={{ google_maps_key }}&libraries=places,geometry&callback=initExploreMap`;
+  script.async = true;
+  script.defer = true;
+  document.head.appendChild(script);
+})();
+
+// Render calendar on load
+renderCalendar();
+</script>
+{% else %}
+<!-- No maps key — still render calendar -->
+<script>
+let calendarDate = new Date();
+function renderCalendar() {
+  const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const year=calendarDate.getFullYear(),month=calendarDate.getMonth();
+  document.getElementById('calendarMonthLabel').textContent=`${monthNames[month]} ${year}`;
+  const grid=document.getElementById('calendarGrid');grid.innerHTML='';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d=>{const h=document.createElement('div');h.className='cal-day-header';h.textContent=d;grid.appendChild(h);});
+  const firstDay=new Date(year,month,1).getDay(),daysInMonth=new Date(year,month+1,0).getDate();
+  const startOffset=(firstDay+6)%7;
+  for(let i=0;i<startOffset;i++){const e=document.createElement('div');e.className='cal-day cal-day--empty';grid.appendChild(e);}
+  const today=new Date();
+  for(let d=1;d<=daysInMonth;d++){const cell=document.createElement('div');const isToday=d===today.getDate()&&month===today.getMonth()&&year===today.getFullYear();cell.className='cal-day'+(isToday?' cal-day--today':'');cell.innerHTML=`<span class="cal-day__num">${d}</span>`;grid.appendChild(cell);}
+}
+function prevMonth(){calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar();}
+function nextMonth(){calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar();}
+renderCalendar();
+</script>
+{% endif %}
+{% endblock %}

@@ -115,28 +115,14 @@
               <span class="text-muted">{{ ex.muscle_group }}</span>
             </div>
           </div>
-          {% if ex.youtube_id %}
-          <a href="https://www.youtube.com/watch?v={{ ex.youtube_id }}"
+          <a href="https://www.youtube.com/results?search_query={{ (ex.name + ' proper form') | urlencode }}"
              target="_blank" rel="noopener"
              class="btn btn--ghost btn--sm"
              onclick="event.stopPropagation()">
-            ▶ Watch
+            ▶ Watch Tutorial
           </a>
-          {% endif %}
         </div>
         <p class="exercise-card__desc">{{ ex.description }}</p>
-        {% if ex.youtube_id %}
-        <div class="exercise-card__video">
-          <iframe
-            src="https://www.youtube.com/embed/{{ ex.youtube_id }}"
-            title="{{ ex.name }} demonstration"
-            frameborder="0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowfullscreen
-            loading="lazy">
-          </iframe>
-        </div>
-        {% endif %}
       </div>
       {% endfor %}
     </div>
